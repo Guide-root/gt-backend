@@ -1,13 +1,13 @@
 import { Router } from "express";
-import rateLimit from "express-rate-limit";
+import * as rateLimit from "express-rate-limit";
 import { z } from "zod";
 import { AuthError, authService } from "./service.js";
 import { verifyGoogleIdentity } from "./providers.js";
 import { asyncHandler, clearAuthCookies, csrfToken, requireAuth, requireCsrf, REFRESH_COOKIE, setAuthCookies } from "./middleware.js";
 
 const router = Router();
-const authMutationLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false, message: { error: { code: "AUTH_RATE_LIMITED", message: "Too many authentication attempts" } } });
-const resetLimiter = rateLimit({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false, message: { error: { code: "RESET_RATE_LIMITED", message: "Too many password reset requests" } } });
+const authMutationLimiter = rateLimit.default({ windowMs: 15 * 60 * 1000, limit: 30, standardHeaders: "draft-7", legacyHeaders: false, message: { error: { code: "AUTH_RATE_LIMITED", message: "Too many authentication attempts" } } });
+const resetLimiter = rateLimit.default({ windowMs: 60 * 60 * 1000, limit: 10, standardHeaders: "draft-7", legacyHeaders: false, message: { error: { code: "RESET_RATE_LIMITED", message: "Too many password reset requests" } } });
 const loginSchema = z.object({ identifier: z.string().trim().min(1).max(160), password: z.string().min(1).max(128) });
 const signupSchema = z.object({ displayName: z.string().trim().min(2).max(80), phone: z.string().min(8).max(20), email: z.string().trim().email().optional().or(z.literal("")), password: z.string().min(1).max(128), confirmPassword: z.string().min(1).max(128) }).superRefine((value, context) => { if (value.password !== value.confirmPassword) context.addIssue({ code: z.ZodIssueCode.custom, path: ["confirmPassword"], message: "Passwords do not match" }); });
 const emailSchema = z.object({ email: z.string().trim().email() });

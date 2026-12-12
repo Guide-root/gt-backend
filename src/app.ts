@@ -2,9 +2,9 @@ import compression from "compression";
 import cookieParser from "cookie-parser";
 import cors from "cors";
 import express, { type ErrorRequestHandler } from "express";
-import rateLimit from "express-rate-limit";
-import helmet from "helmet";
-import pinoHttp from "pino-http";
+import * as rateLimit from "express-rate-limit";
+import * as helmet from "helmet";
+import * as pinoHttp from "pino-http";
 import { z } from "zod";
 import { config } from "./config.js";
 import { authRouter } from "./auth/routes.js";
@@ -19,15 +19,15 @@ export const app = express();
 
 app.disable("x-powered-by");
 if (process.env.VERCEL) app.set("trust proxy", 1);
-app.use(helmet());
+app.use(helmet.default());
 app.use(cors({ origin: config.WEB_ORIGIN, credentials: true }));
 app.use(compression());
 app.use(cookieParser());
 app.use("/api/v1/payments/webhook", express.raw({ type: "application/json", limit: "1mb" }));
 app.use(express.json({ limit: "1mb" }));
 app.use((_request, response, next) => { response.setHeader("Cache-Control", "no-store"); next(); });
-app.use(rateLimit({ windowMs: 60_000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
-app.use(pinoHttp({ redact: ["req.headers.cookie", "req.headers.authorization", "res.headers.set-cookie"] }));
+app.use(rateLimit.default({ windowMs: 60_000, limit: 120, standardHeaders: "draft-7", legacyHeaders: false }));
+app.use(pinoHttp.default({ redact: ["req.headers.cookie", "req.headers.authorization", "res.headers.set-cookie"] }));
 
 app.get("/api/v1/health", (_request, response) => {
   response.status(200).json({ status: "ok", service: "guidemytrip-api", timestamp: new Date().toISOString() });
