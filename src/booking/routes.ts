@@ -12,11 +12,11 @@ router.get("/destinations", asyncHandler(async (_request, response) => { respons
 router.get("/languages", asyncHandler(async (_request, response) => { response.json({ languages: await bookingService.listLanguages() }); }));
 router.get("/destinations/:slug", asyncHandler(async (request, response) => { response.json(await bookingService.getDestination(pathParam(request.params.slug))); }));
 router.get("/destinations/:slug/packages", asyncHandler(async (request, response) => { response.json(await bookingService.listPackages(pathParam(request.params.slug))); }));
-router.get("/guides/available", asyncHandler(async (request, response) => { const input = discoverySchema.parse(request.query); response.json({ guides: await bookingService.discoverGuides(input) }); }));
+router.get("/guides/available", asyncHandler(async (request, response) => { const input = discoverySchema.parse(request.query); response.json({ guides: await bookingService.discoverGuides({ ...input, languageIds: input.languageIds ?? [] }) }); }));
 
-router.post("/booking-holds", requireAuth, requireCsrf, asyncHandler(async (request, response) => { const input = discoverySchema.extend({ guideId: z.string().uuid() }).parse(request.body); response.status(201).json(await bookingService.createHold(input)); }));
+router.post("/booking-holds", requireAuth, requireCsrf, asyncHandler(async (request, response) => { const input = discoverySchema.extend({ guideId: z.string().uuid() }).parse(request.body); response.status(201).json(await bookingService.createHold({ ...input, languageIds: input.languageIds ?? [] })); }));
 router.post("/booking-holds/:id/release", requireAuth, requireCsrf, asyncHandler(async (request, response) => { const input = z.object({ holdToken: z.string().min(20) }).parse(request.body); await bookingService.releaseHold(pathParam(request.params.id), input.holdToken); response.status(204).send(); }));
-router.post("/bookings", requireAuth, requireCsrf, asyncHandler(async (request, response) => { const input = bookingSchema.parse(request.body); response.status(201).json(await bookingService.createBooking(request.auth!.id, input)); }));
+router.post("/bookings", requireAuth, requireCsrf, asyncHandler(async (request, response) => { const input = bookingSchema.parse(request.body); response.status(201).json(await bookingService.createBooking(request.auth!.id, { ...input, languageIds: input.languageIds ?? [] })); }));
 router.get("/bookings/mine", requireAuth, asyncHandler(async (request, response) => { response.json({ bookings: await bookingService.listMyBookings(request.auth!.id) }); }));
 
 export { router as bookingRouter };
